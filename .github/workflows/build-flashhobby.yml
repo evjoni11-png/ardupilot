@@ -59,9 +59,13 @@ jobs:
       - name: Build bootloader for FlashHobbyF405
         run: |
           mkdir -p Tools/bootloaders
-          git submodule update --init --recursive modules/waf modules/lwip || true
+          git submodule update --init --recursive \
+            modules/waf \
+            modules/lwip \
+            modules/ChibiOS \
+            modules/picolibc
           ./waf configure --board FlashHobbyF405 --bootloader --no-submodule-update
-          ./waf bootloader
+          ./waf bootloader -v
           BL_BIN=$(find build -type f \( -name "*bootloader*.bin" -o -name "*_bl.bin" \) | head -n 1 || true)
           if [ -n "$BL_BIN" ]; then
             cp "$BL_BIN" Tools/bootloaders/FlashHobbyF405_bl.bin
@@ -70,7 +74,10 @@ jobs:
 
       - name: Configure board
         run: |
-          git submodule update --init --recursive modules/lwip || true
+          git submodule update --init --recursive \
+            modules/lwip \
+            modules/ChibiOS \
+            modules/picolibc
           ./waf distclean || true
           ./waf configure --board FlashHobbyF405 --no-submodule-update
 
