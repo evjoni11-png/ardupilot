@@ -82,7 +82,8 @@ jobs:
             modules/DroneCAN
           rm -rf build
           ./waf configure --board FlashHobbyF405 --no-submodule-update
-          grep -n "CH_CFG_USE_MUTEXES\|HAL_USE_SPI\|SHARED_DMA" build/FlashHobbyF405/hwdef.h || true
+          grep -n "Shared_DMA\|HAL_SPI_USE_DMA\|CH_CFG_USE_MUTEXES" build/FlashHobbyF405/hwdef.h || true
+          grep -rn "class Shared_DMA" libraries/AP_HAL_ChibiOS/ || true
 
       - name: Build ArduCopter firmware
         run: |
