@@ -83,8 +83,17 @@ jobs:
           rm -rf build
           ./waf configure --board FlashHobbyF405 --no-submodule-update
 
-      - name: Build ArduCopter firmware
+      - name: Inspect SPIDevice Shared_DMA guard and build ArduCopter firmware
         run: |
+          python3 - <<'EOF'
+          from pathlib import Path
+          p = Path("libraries/AP_HAL_ChibiOS/SPIDevice.cpp")
+          txt = p.read_text(encoding="utf-8")
+          lines = txt.splitlines()
+          start = max(0, 70)
+          end = min(len(lines), 105)
+          print("\n".join(f"{i+1}: {lines[i]}" for i in range(start, end)))
+          EOF
           ./waf copter
 
       - name: Collect build artifacts
