@@ -1,1 +1,14 @@
 
+Plaintext
+include hwdef.dat
+
+# Minimal bootloader config
+undef SPIDEV
+undef IMU
+undef BARO
+undef HAL_OSD_TYPE_DEFAULT
+undef HAL_LOGGING_DATAFLASH_ENABLED
+
+# Keep USB / UART1 flashing active
+PA11 OTG_FS_DM
+PA12 OTG_FS_DP
