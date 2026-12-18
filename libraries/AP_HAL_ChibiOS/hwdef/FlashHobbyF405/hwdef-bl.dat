@@ -1,6 +1,7 @@
 include hwdef.dat
 
 undef SPIDEV
+undef SPI2
 undef IMU
 undef BARO
 undef HAL_LOGGING_DATAFLASH_ENABLED
