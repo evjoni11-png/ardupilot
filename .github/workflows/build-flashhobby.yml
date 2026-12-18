@@ -18,25 +18,31 @@ on:
         default: false
         type: boolean
 
+concurrency:
+  group: flashhobby-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 90
 
     steps:
-      - name: Checkout ArduPilot (shallow submodules)
+      - name: Checkout ArduPilot
         uses: actions/checkout@v4
         with:
-          submodules: true
+          submodules: false
           fetch-depth: 1
 
-      - name: Init only required submodules
+      - name: Init required submodules safely
         run: |
-          git submodule update --init --depth 1 \
-            modules/ChibiOS \
-            modules/libcanard \
-            modules/uavcan \
-            modules/waf
+          git submodule sync --recursive
+          for m in modules/ChibiOS modules/waf modules/DroneCAN/libcanard; do
+            if git config --file .gitmodules --get-regexp path | awk '{print $2}' | grep -qx "$m"; then
+              git submodule update --init --depth 1 "$m"
+            fi
+          done
+          test -d modules/ChibiOS/os || (echo "ChibiOS missing" && exit 1)
 
       - name: Cache ccache
         uses: actions/cache@v4
@@ -59,8 +65,7 @@ jobs:
           python3 -m pip install --break-system-packages \
             empy==3.3.4 \
             pexpect \
-            pyserial \
-            dronecan
+            pyserial
 
       - name: Configure board
         run: |
@@ -88,7 +93,4 @@ jobs:
         with:
           name: FlashHobbyF405-${{ inputs.vehicle }}
           retention-days: 14
-          path: |
-            build/FlashHobbyF405/bin/*.apj
-            build/FlashHobbyF405/bin/*_with_bl.hex
-            build/FlashHobbyF405/bin/*.bin
+          path: build/FlashHobbyF405/bin/*
