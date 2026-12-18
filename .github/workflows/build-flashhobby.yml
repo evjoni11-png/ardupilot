@@ -49,7 +49,7 @@ jobs:
           text = p.read_text(encoding="utf-8")
           if not re.search(r'\bFLASHHOBBYF405\b', text):
               nums = [int(x) for x in re.findall(r'\b(\d+)\b', text)]
-              next_id = (max(nums) + 1) if nums else 1200
+              next_id = (max(nums) + 1) if nums else 1199
               p.write_text(text.rstrip() + f"\nFLASHHOBBYF405 {next_id}\n", encoding="utf-8")
               print(f"Added FLASHHOBBYF405 {next_id}")
           else:
@@ -59,19 +59,19 @@ jobs:
       - name: Build bootloader for FlashHobbyF405
         run: |
           mkdir -p Tools/bootloaders
-          ./Tools/scripts/build_bootloaders.py FlashHobbyF405
-          if [ ! -f Tools/bootloaders/FlashHobbyF405_bl.bin ]; then
-            BL_BIN=$(find build -type f \( -name "*FlashHobbyF405*bl*.bin" -o -name "*FlashHobbyF405*.bin" \) | head -n 1 || true)
-            if [ -n "$BL_BIN" ]; then
-              cp "$BL_BIN" Tools/bootloaders/FlashHobbyF405_bl.bin
-            fi
+          git submodule update --init --recursive modules/waf || true
+          ./waf configure --board FlashHobbyF405 --bootloader --no-submodule-update
+          ./waf bootloader
+          BL_BIN=$(find build -type f \( -name "*bootloader*.bin" -o -name "*_bl.bin" \) | head -n 1 || true)
+          if [ -n "$BL_BIN" ]; then
+            cp "$BL_BIN" Tools/bootloaders/FlashHobbyF405_bl.bin
           fi
           ls -la Tools/bootloaders/FlashHobbyF405_bl.bin
 
       - name: Configure board
         run: |
           ./waf distclean || true
-          ./waf configure --board FlashHobbyF405
+          ./waf configure --board FlashHobbyF405 --no-submodule-update
 
       - name: Build ArduCopter firmware
         run: |
