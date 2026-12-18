@@ -28,7 +28,7 @@ jobs:
     timeout-minutes: 90
 
     steps:
-      - name: Checkout ArduPilot
+      - name: Checkout ArduPilot (with submodules)
         uses: actions/checkout@v4
         with:
           submodules: true
