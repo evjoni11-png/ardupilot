@@ -88,5 +88,5 @@ PB2  BUZZER     OUTPUT LOW
 PC13 PINIO1     OUTPUT LOW
 PC5  VBUS       INPUT
 
-# DMA sharing guard
-DMA_NOSHARE TIM3* TIM4* TIM8* SPI1* SPI2* SPI3*
+# DMA sharing guard (keep SPI buses flexible for STM32F405 DMA1 allocation)
+DMA_NOSHARE TIM3* TIM4* TIM8*
