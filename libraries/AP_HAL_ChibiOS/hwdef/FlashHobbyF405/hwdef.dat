@@ -11,9 +11,6 @@ APJ_BOARD_ID FLASHHOBBYF405
 
 STM32_ST_USE_TIMER 5
 
-# ChibiOS RT options required by AP_HAL_ChibiOS
-define CH_CFG_USE_MUTEXES 1
-
 # UARTs (from Betaflight dump)
 PA9  USART1_TX  USART1  NODMA
 PA10 USART1_RX  USART1  NODMA
@@ -91,5 +88,5 @@ PB2  BUZZER     OUTPUT LOW
 PC13 PINIO1     OUTPUT LOW
 PC5  VBUS       INPUT
 
-# Allow DMA sharing across timers/SPI so STM32F405 allocates SPI2_TX
-DMA_PRIORITY SPI* I2C* TIM*
+# DMA sharing guard
+DMA_NOSHARE TIM3* TIM8*
