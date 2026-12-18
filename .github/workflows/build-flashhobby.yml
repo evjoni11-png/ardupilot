@@ -80,7 +80,7 @@ jobs:
             modules/ChibiOS \
             modules/picolibc \
             modules/DroneCAN
-          ./waf distclean || true
+          rm -rf build
           ./waf configure --board FlashHobbyF405 --no-submodule-update
 
       - name: Build ArduCopter firmware
