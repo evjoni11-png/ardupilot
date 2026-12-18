@@ -31,18 +31,8 @@ jobs:
       - name: Checkout ArduPilot
         uses: actions/checkout@v4
         with:
-          submodules: false
+          submodules: true
           fetch-depth: 1
-
-      - name: Init required submodules safely
-        run: |
-          git submodule sync --recursive
-          for m in modules/ChibiOS modules/waf modules/DroneCAN/libcanard; do
-            if git config --file .gitmodules --get-regexp path | awk '{print $2}' | grep -qx "$m"; then
-              git submodule update --init --depth 1 "$m"
-            fi
-          done
-          test -d modules/ChibiOS/os || (echo "ChibiOS missing" && exit 1)
 
       - name: Cache ccache
         uses: actions/cache@v4
