@@ -2,85 +2,91 @@ name: Build FlashHobbyF405 ArduPilot
 
 on:
   workflow_dispatch:
-    inputs:
-      vehicle:
-        description: 'Vehicle target (copter, plane, rover)'
-        required: true
-        default: 'copter'
-        type: choice
-        options:
-          - copter
-          - plane
-          - rover
-      clean_build:
-        description: 'Clean build directory before compiling'
-        required: false
-        default: false
-        type: boolean
+  push:
+    branches:
+      - flashhobby-f405
+    paths:
+      - 'libraries/AP_HAL_ChibiOS/hwdef/FlashHobbyF405/**'
+      - 'Tools/AP_Bootloader/board_types.txt'
+      - '.github/workflows/build-flashhobby.yml'
 
-concurrency:
-  group: flashhobby-${{ github.ref }}
-  cancel-in-progress: true
+permissions:
+  contents: read
 
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 60
 
     steps:
-      - name: Checkout ArduPilot (with submodules)
+      - name: Checkout repository
         uses: actions/checkout@v4
         with:
-          submodules: true
           fetch-depth: 1
 
-      - name: Cache ccache
-        uses: actions/cache@v4
-        with:
-          path: ~/.cache/ccache
-          key: ccache-f405-${{ runner.os }}-${{ github.sha }}
-          restore-keys: |
-            ccache-f405-${{ runner.os }}-
-
-      - name: Install toolchain and Python deps
+      - name: Install toolchain and Python dependencies
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             gcc-arm-none-eabi \
+            binutils-arm-none-eabi \
             libnewlib-arm-none-eabi \
-            ccache \
+            libstdc++-arm-none-eabi-newlib \
+            make \
+            python3 \
             python3-pip \
-            python3-setuptools \
-            python3-wheel
-          python3 -m pip install --break-system-packages \
-            empy==3.3.4 \
-            pexpect \
-            pyserial
+            python3-empy \
+            python3-pexpect
+          arm-none-eabi-g++ --version
+
+      - name: Ensure FLASHHOBBYF405 exists in board_types.txt
+        run: |
+          python3 - <<'EOF'
+          from pathlib import Path
+          import re
+
+          p = Path("Tools/AP_Bootloader/board_types.txt")
+          text = p.read_text(encoding="utf-8")
+          if not re.search(r'\bFLASHHOBBYF405\b', text):
+              nums = [int(x) for x in re.findall(r'\b(\d+)\b', text)]
+              next_id = (max(nums) + 1) if nums else 1200
+              p.write_text(text.rstrip() + f"\nFLASHHOBBYF405 {next_id}\n", encoding="utf-8")
+              print(f"Added FLASHHOBBYF405 {next_id}")
+          else:
+              print("FLASHHOBBYF405 already present")
+          EOF
+
+      - name: Build bootloader for FlashHobbyF405
+        run: |
+          mkdir -p Tools/bootloaders
+          ./Tools/scripts/build_bootloaders.py FlashHobbyF405
+          if [ ! -f Tools/bootloaders/FlashHobbyF405_bl.bin ]; then
+            BL_BIN=$(find build -type f \( -name "*FlashHobbyF405*bl*.bin" -o -name "*FlashHobbyF405*.bin" \) | head -n 1 || true)
+            if [ -n "$BL_BIN" ]; then
+              cp "$BL_BIN" Tools/bootloaders/FlashHobbyF405_bl.bin
+            fi
+          fi
+          ls -la Tools/bootloaders/FlashHobbyF405_bl.bin
 
       - name: Configure board
         run: |
-          if [ "${{ inputs.clean_build }}" = "true" ]; then
-            ./waf distclean || true
-          fi
+          ./waf distclean || true
           ./waf configure --board FlashHobbyF405
 
-      - name: Build bootloader
-        run: ./waf bootloader
-
-      - name: Build vehicle firmware
+      - name: Build ArduCopter firmware
         run: |
-          case "${{ inputs.vehicle }}" in
-            plane) ./waf plane ;;
-            rover) ./waf rover ;;
-            *)     ./waf copter ;;
-          esac
+          ./waf copter
 
-      - name: List built artifacts
-        run: ls -lh build/FlashHobbyF405/bin/
+      - name: Collect build artifacts
+        run: |
+          mkdir -p artifacts
+          find build/FlashHobbyF405 -type f \( -name "*.apj" -o -name "*.bin" -o -name "*.hex" \) -exec cp {} artifacts/ \;
+          cp Tools/bootloaders/FlashHobbyF405_bl.bin artifacts/ 2>/dev/null || true
+          ls -la artifacts/
 
       - name: Upload firmware artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: FlashHobbyF405-${{ inputs.vehicle }}
-          retention-days: 14
-          path: build/FlashHobbyF405/bin/*
+          name: FlashHobbyF405-firmware
+          path: artifacts/*
+          if-no-files-found: error
