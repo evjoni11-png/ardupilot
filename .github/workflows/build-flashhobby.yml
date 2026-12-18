@@ -63,9 +63,10 @@ jobs:
             modules/waf \
             modules/lwip \
             modules/ChibiOS \
-            modules/picolibc
+            modules/picolibc \
+            modules/DroneCAN
           ./waf configure --board FlashHobbyF405 --bootloader --no-submodule-update
-          ./waf bootloader -v
+          ./waf bootloader
           BL_BIN=$(find build -type f \( -name "*bootloader*.bin" -o -name "*_bl.bin" \) | head -n 1 || true)
           if [ -n "$BL_BIN" ]; then
             cp "$BL_BIN" Tools/bootloaders/FlashHobbyF405_bl.bin
@@ -77,7 +78,8 @@ jobs:
           git submodule update --init --recursive \
             modules/lwip \
             modules/ChibiOS \
-            modules/picolibc
+            modules/picolibc \
+            modules/DroneCAN
           ./waf distclean || true
           ./waf configure --board FlashHobbyF405 --no-submodule-update
 
