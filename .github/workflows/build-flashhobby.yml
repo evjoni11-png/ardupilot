@@ -1,4 +1,4 @@
-name: Build FlashHobbyF405 ArduPilot
+name: Build FlashHobbyF405 ArduSub
 
 on:
   workflow_dispatch:
@@ -85,20 +85,23 @@ jobs:
           ./waf configure --board FlashHobbyF405 --no-submodule-update
           grep -n "CH_CFG_USE_MUTEXES" build/FlashHobbyF405/hwdef.h || true
 
-      - name: Build ArduCopter firmware
+      - name: Build ArduSub firmware
         run: |
-          ./waf copter
+          ./waf sub
+          test -s build/FlashHobbyF405/bin/ardusub.apj
+          test -s build/FlashHobbyF405/bin/ardusub.bin
 
       - name: Collect build artifacts
         run: |
           mkdir -p artifacts
-          find build/FlashHobbyF405 -type f \( -name "*.apj" -o -name "*.bin" -o -name "*.hex" \) -exec cp {} artifacts/ \;
+          cp build/FlashHobbyF405/bin/ardusub.apj artifacts/
+          cp build/FlashHobbyF405/bin/ardusub.bin artifacts/
           cp Tools/bootloaders/FlashHobbyF405_bl.bin artifacts/
           ls -lh artifacts/
 
       - name: Upload firmware artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: FlashHobbyF405-firmware
+          name: FlashHobbyF405-ArduSub-firmware
           path: artifacts/*
           if-no-files-found: error
