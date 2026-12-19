@@ -1,13 +1,10 @@
 
 # ============================================================
-# FlashHobbyF405
-# MCU: STM32F405xx
+# FlashHobbyF405 - STM32F405
 # IMU: ICM-42688-P
 # BARO: DPS310
-# OSD: MAX7456 compatible
 # ============================================================
 
-# MCU configuration
 MCU STM32F4xx STM32F405xx
 
 FLASH_SIZE_KB 1024
@@ -21,8 +18,10 @@ APJ_BOARD_ID FlashHobbyF405
 env ROM_SIZE 1024
 env CORTEX_STACK 0x1000
 
+undef PA13 PA14
+
 # ============================================================
-# CHIBIOS CONFIGURATION
+# CHIBIOS
 # ============================================================
 
 define CH_CFG_USE_MUTEXES TRUE
@@ -31,10 +30,8 @@ define HAL_SPI_USE_DMA 1
 define INS_MAX_INSTANCES 1
 
 # ============================================================
-# SERIAL CONFIGURATION
+# SERIAL DRIVER - EXPLICIT ENABLE
 # ============================================================
-
-SERIAL_ORDER OTG1 USART1 USART2 USART3 UART4 UART5 USART6
 
 define HAL_USE_SERIAL TRUE
 
@@ -45,13 +42,16 @@ define STM32_SERIAL_USE_UART4 TRUE
 define STM32_SERIAL_USE_UART5 TRUE
 define STM32_SERIAL_USE_USART6 TRUE
 
-# USB OTG FS
+# USB OTG
 PA11 OTG_FS_DM OTG1
 PA12 OTG_FS_DP OTG1
 
+# Serial port order
+SERIAL_ORDER OTG1 USART1 USART2 USART3 UART4 UART5 USART6
+
 # USART1
 PA10 USART1_RX USART1
-PA9  USART1_TX USART1
+PA9 USART1_TX USART1
 
 # USART2
 PA3 USART2_RX USART2
@@ -65,7 +65,7 @@ PB10 USART3_TX USART3
 PA1 UART4_RX UART4
 PA0 UART4_TX UART4
 
-# UART5 (RX only)
+# UART5 - RX ONLY
 PD2 UART5_RX UART5
 
 # USART6
@@ -126,21 +126,21 @@ IMU Invensensev3 SPI:gyro1 ROTATION_NONE
 BARO DPS310 I2C:0:0x77
 
 # ============================================================
-# LOGGING AND OSD
+# LOGGING / OSD
 # ============================================================
 
 define HAL_LOGGING_DATAFLASH_ENABLED 1
 define OSD_ENABLED 1
 
 # ============================================================
-# ADC - BATTERY MONITOR
+# ADC
 # ============================================================
 
 PC2 BATT_VOLTAGE_SENS ADC1 SCALE(1)
 PC1 BATT_CURR_SENS ADC1 SCALE(1)
 
 # ============================================================
-# PWM OUTPUTS 1-8
+# PWM OUTPUTS
 # ============================================================
 
 PB0 TIM3_CH3 TIM3 PWM(1) GPIO(90)
@@ -159,15 +159,11 @@ PC9 TIM8_CH4 TIM8 PWM(8) GPIO(97)
 # ============================================================
 
 PC14 LED OUTPUT LOW
-
-PB2 BUZZER OUTPUT LOW GPIO(80)
-
-define HAL_BUZZER_PIN 80
-
+PB2 BUZZER OUTPUT LOW
 PC13 PINIO1 OUTPUT LOW
 
 # ============================================================
-# USB VBUS
+# VBUS
 # ============================================================
 
 PC5 VBUS INPUT
