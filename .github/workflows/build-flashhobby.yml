@@ -59,11 +59,18 @@ jobs:
             modules/DroneCAN
           ./waf configure --board FlashHobbyF405 --bootloader --no-submodule-update
           ./waf bootloader
-          BL_BIN=$(find build -type f \( -name "*bootloader*.bin" -o -name "*_bl.bin" \) | head -n 1 || true)
-          if [ -n "$BL_BIN" ]; then
-            cp "$BL_BIN" Tools/bootloaders/FlashHobbyF405_bl.bin
+
+          # Waf emits this exact, case-sensitive filename for this board.
+          BL_BIN="build/FlashHobbyF405/bin/AP_Bootloader.bin"
+          if [ ! -s "$BL_BIN" ]; then
+            echo "ERROR: expected bootloader binary was not generated: $BL_BIN"
+            find build/FlashHobbyF405 -type f -iname '*bootloader*.bin' -print
+            exit 1
           fi
-          ls -la Tools/bootloaders/FlashHobbyF405_bl.bin
+
+          cp "$BL_BIN" Tools/bootloaders/FlashHobbyF405_bl.bin
+          test -s Tools/bootloaders/FlashHobbyF405_bl.bin
+          ls -lh Tools/bootloaders/FlashHobbyF405_bl.bin
 
       - name: Configure board
         run: |
@@ -84,8 +91,8 @@ jobs:
         run: |
           mkdir -p artifacts
           find build/FlashHobbyF405 -type f \( -name "*.apj" -o -name "*.bin" -o -name "*.hex" \) -exec cp {} artifacts/ \;
-          cp Tools/bootloaders/FlashHobbyF405_bl.bin artifacts/ 2>/dev/null || true
-          ls -la artifacts/
+          cp Tools/bootloaders/FlashHobbyF405_bl.bin artifacts/
+          ls -lh artifacts/
 
       - name: Upload firmware artifacts
         uses: actions/upload-artifact@v4
