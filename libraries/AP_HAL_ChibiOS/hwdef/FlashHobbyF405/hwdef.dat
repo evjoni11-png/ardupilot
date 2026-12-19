@@ -4,6 +4,7 @@
 MCU STM32F4xx STM32F405xx
 FLASH_SIZE_KB 1024
 FLASH_BOOTLOADER_LOAD_KB 64
+FLASH_RESERVE_START_KB 0
 OSCILLATOR_HZ 8000000
 undef PA13 PA14
 env ROM_SIZE 1024
@@ -12,8 +13,9 @@ APJ_BOARD_ID FlashHobbyF405
 
 STM32_ST_USE_TIMER 5
 
-# Enable mutexes (required by SPIDevice.cpp / shared_dma.cpp)
+# Enable mutexes and shared DMA (required by SPIDevice.cpp)
 define CH_CFG_USE_MUTEXES TRUE
+define AP_HAL_SHARED_DMA_ENABLED 1
 define HAL_SPI_USE_DMA 1
 
 # UARTs
