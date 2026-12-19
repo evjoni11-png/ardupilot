@@ -3,7 +3,7 @@
 # FlashHobbyF405
 # STM32F405xx
 # IMU: ICM-42688-P
-# BARO: DPS310
+# BARO: disabled (not used)
 # ============================================================
 
 MCU STM32F4xx STM32F405xx
@@ -130,7 +130,7 @@ SPIDEV dataflash SPI3 DEVID3 CS_FLASH MODE0 4*MHZ 32*MHZ
 
 IMU Invensensev3 SPI:gyro1 ROTATION_NONE
 
-BARO DPS310 I2C:0:0x77
+define HAL_BARO_ALLOW_INIT_NO_BARO
 
 # ============================================================
 # LOGGING / OSD
