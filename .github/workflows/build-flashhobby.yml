@@ -10,6 +10,7 @@ on:
       - 'Tools/AP_Bootloader/board_types.txt'
       - 'Tools/AP_Bootloader/support.cpp'
       - 'ArduSub/system.cpp'
+      - 'libraries/AP_Vehicle/AP_Vehicle.cpp'
       - 'Tools/ardupilotwaf/boards.py'
       - '.github/workflows/build-flashhobby.yml'
 
