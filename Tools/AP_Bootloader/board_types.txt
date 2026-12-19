@@ -785,4 +785,4 @@ AP_HW_AET-405-Mini_ODID             12512
 # do not allocate board IDs above 10,000 for non-ODID boards.
 # do not allocate board IDs above 19,999 in this file.
 
-FLASHHOBBYF405 147
+FlashF405   1199
