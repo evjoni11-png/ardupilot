@@ -14,11 +14,18 @@ static void failsafe_check_static()
 
 static void startup_trace(const char *stage)
 {
-    GCS_SEND_TEXT(MAV_SEVERITY_INFO, "BOOTCHK: %s", stage);
+    GCS_SEND_TEXT(MAV_SEVERITY_WARNING, "BOOTCHK: %s", stage);
+    // Give the MAVLink status-text queue time to send this marker.
+    hal.scheduler->delay(100);
 }
 
 void Sub::init_ardupilot()
 {
+    // Diagnostic pause: allow USB CDC and the ground station to reconnect
+    // after a hardware reset before emitting one-shot startup markers.
+    hal.scheduler->delay(10000);
+    startup_trace("init_ardupilot.enter");
+
     // initialise notify system
     startup_trace("notify.begin");
     notify.init();
