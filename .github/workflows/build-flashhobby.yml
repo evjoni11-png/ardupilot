@@ -1,4 +1,4 @@
-name: Build FlashF405 ArduPilot
+name: Build FlashHobbyF405 ArduPilot
 
 on:
   workflow_dispatch:
@@ -6,7 +6,7 @@ on:
     branches:
       - flashhobby-f405
     paths:
-      - 'libraries/AP_HAL_ChibiOS/hwdef/FlashF405/**'
+      - 'libraries/AP_HAL_ChibiOS/hwdef/FlashHobbyF405/**'
       - 'Tools/AP_Bootloader/board_types.txt'
       - 'Tools/ardupilotwaf/boards.py'
       - '.github/workflows/build-flashhobby.yml'
@@ -42,12 +42,13 @@ jobs:
 
       - name: Verify board files exist
         run: |
-          test -f libraries/AP_HAL_ChibiOS/hwdef/FlashF405/hwdef.dat
-          test -f libraries/AP_HAL_ChibiOS/hwdef/FlashF405/hwdef-bl.dat
-          grep -q "FlashF405" Tools/AP_Bootloader/board_types.txt
+          ls -la libraries/AP_HAL_ChibiOS/hwdef/FlashHobbyF405/
+          test -f libraries/AP_HAL_ChibiOS/hwdef/FlashHobbyF405/hwdef.dat
+          test -f libraries/AP_HAL_ChibiOS/hwdef/FlashHobbyF405/hwdef-bl.dat
+          grep -q "FlashHobbyF405" Tools/AP_Bootloader/board_types.txt
           echo "Board files OK"
 
-      - name: Build bootloader for FlashF405
+      - name: Build bootloader for FlashHobbyF405
         run: |
           mkdir -p Tools/bootloaders
           git submodule update --init --recursive \
@@ -56,13 +57,13 @@ jobs:
             modules/ChibiOS \
             modules/picolibc \
             modules/DroneCAN
-          ./waf configure --board FlashF405 --bootloader --no-submodule-update
+          ./waf configure --board FlashHobbyF405 --bootloader --no-submodule-update
           ./waf bootloader
           BL_BIN=$(find build -type f \( -name "*bootloader*.bin" -o -name "*_bl.bin" \) | head -n 1 || true)
           if [ -n "$BL_BIN" ]; then
-            cp "$BL_BIN" Tools/bootloaders/FlashF405_bl.bin
+            cp "$BL_BIN" Tools/bootloaders/FlashHobbyF405_bl.bin
           fi
-          ls -la Tools/bootloaders/FlashF405_bl.bin
+          ls -la Tools/bootloaders/FlashHobbyF405_bl.bin
 
       - name: Configure board
         run: |
@@ -72,8 +73,8 @@ jobs:
             modules/picolibc \
             modules/DroneCAN
           rm -rf build
-          ./waf configure --board FlashF405 --no-submodule-update
-          grep -n "CH_CFG_USE_MUTEXES" build/FlashF405/hwdef.h || true
+          ./waf configure --board FlashHobbyF405 --no-submodule-update
+          grep -n "CH_CFG_USE_MUTEXES" build/FlashHobbyF405/hwdef.h || true
 
       - name: Build ArduCopter firmware
         run: |
@@ -82,13 +83,13 @@ jobs:
       - name: Collect build artifacts
         run: |
           mkdir -p artifacts
-          find build/FlashF405 -type f \( -name "*.apj" -o -name "*.bin" -o -name "*.hex" \) -exec cp {} artifacts/ \;
-          cp Tools/bootloaders/FlashF405_bl.bin artifacts/ 2>/dev/null || true
+          find build/FlashHobbyF405 -type f \( -name "*.apj" -o -name "*.bin" -o -name "*.hex" \) -exec cp {} artifacts/ \;
+          cp Tools/bootloaders/FlashHobbyF405_bl.bin artifacts/ 2>/dev/null || true
           ls -la artifacts/
 
       - name: Upload firmware artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: FlashF405-firmware
+          name: FlashHobbyF405-firmware
           path: artifacts/*
           if-no-files-found: error
