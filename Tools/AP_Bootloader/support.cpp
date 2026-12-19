@@ -432,7 +432,10 @@ int strcmp(const char *s1, const char *s2)
 size_t strlen(const char *s1)
 {
     size_t ret = 0;
-    while (*s1++) ret++;
+    const volatile char *p = (const volatile char *)s1;
+    while (p[ret] != 0) {
+        ret++;
+    }
     return ret;
 }
 
