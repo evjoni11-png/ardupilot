@@ -8,6 +8,7 @@ on:
     paths:
       - 'libraries/AP_HAL_ChibiOS/hwdef/FlashHobbyF405/**'
       - 'Tools/AP_Bootloader/board_types.txt'
+      - 'Tools/AP_Bootloader/support.cpp'
       - 'Tools/ardupilotwaf/boards.py'
       - '.github/workflows/build-flashhobby.yml'
 
