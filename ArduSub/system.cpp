@@ -12,15 +12,26 @@ static void failsafe_check_static()
     sub.mainloop_failsafe_check();
 }
 
+static void startup_trace(const char *stage)
+{
+    GCS_SEND_TEXT(MAV_SEVERITY_INFO, "BOOTCHK: %s", stage);
+}
+
 void Sub::init_ardupilot()
 {
     // initialise notify system
+    startup_trace("notify.begin");
     notify.init();
+    startup_trace("notify.done");
 
     // initialise battery monitor
+    startup_trace("battery.begin");
     battery.init();
+    startup_trace("battery.done");
 
+    startup_trace("barometer.init.begin");
     barometer.init();
+    startup_trace("barometer.init.done");
 
 #if AP_FEATURE_BOARD_DETECT
     // Detection won't work until after BoardConfig.init()
@@ -45,19 +56,29 @@ void Sub::init_ardupilot()
 #endif
 
     // initialise rc channels including setting mode
+    startup_trace("rc.init.begin");
     rc().init();
+    startup_trace("rc.init.done");
 
 
+    startup_trace("rc_in.begin");
     init_rc_in();               // sets up rc channels from radio
+    startup_trace("rc_in.done");
+    startup_trace("rc_out.begin");
     init_rc_out();              // sets up motors and output to escs
+    startup_trace("rc_out.done");
+    startup_trace("joystick.begin");
     init_joystick();            // joystick initialization
+    startup_trace("joystick.done");
 
 #if AP_RELAY_ENABLED
     relay.init();
 #endif
 
 #if OSD_ENABLED
+    startup_trace("osd.begin");
     osd.init();
+    startup_trace("osd.done");
 #endif
 
     /*
@@ -68,10 +89,14 @@ void Sub::init_ardupilot()
 
     // Do GPS init
     gps.set_log_gps_bit(MASK_LOG_GPS);
+    startup_trace("gps.begin");
     gps.init();
+    startup_trace("gps.done");
 
     AP::compass().set_log_bit(MASK_LOG_COMPASS);
+    startup_trace("compass.begin");
     AP::compass().init();
+    startup_trace("compass.done");
 
 #if AP_AIRSPEED_ENABLED
     airspeed.set_log_bit(MASK_LOG_IMU);
@@ -102,7 +127,9 @@ void Sub::init_ardupilot()
 
     // Init baro and determine if we have external (depth) pressure sensor
     barometer.set_log_baro_bit(MASK_LOG_IMU);
+    startup_trace("baro_cal.begin");
     barometer.calibrate(false);
+    startup_trace("baro_cal.done");
     barometer.update();
 
     for (uint8_t i = 0; i < barometer.num_instances(); i++) {
@@ -144,7 +171,9 @@ void Sub::init_ardupilot()
     logger.setVehicle_Startup_Writer(FUNCTOR_BIND(&sub, &Sub::Log_Write_Vehicle_Startup_Messages, void));
 #endif
 
+    startup_trace("ins_ground.begin");
     startup_INS_ground();
+    startup_trace("ins_ground.done");
 
     // enable CPU failsafe
     mainloop_failsafe_enable();
@@ -158,7 +187,9 @@ void Sub::init_ardupilot()
         g2.param_conversion_increment.set_and_save(1);
     }
 
+    startup_trace("actuators.begin");
     g2.actuators.initialize_actuators();
+    startup_trace("actuators.done");
 
 #if LEAKDETECTOR_MAX_INSTANCES > 0
     update_leak_pins();
@@ -168,6 +199,7 @@ void Sub::init_ardupilot()
 #endif
     // flag that initialisation has completed
     ap.initialised = true;
+    startup_trace("all.done");
 }
 
 
@@ -177,15 +209,20 @@ void Sub::init_ardupilot()
 void Sub::startup_INS_ground()
 {
     // initialise ahrs (may push imu calibration into the mpu6000 if using that device).
+    startup_trace("ahrs.begin");
     ahrs.init();
+    startup_trace("ahrs.done");
     ahrs.set_vehicle_class(AP_AHRS::VehicleClass::SUBMARINE);
     ahrs.set_fly_forward(false);
 
     // Warm up and calibrate gyro offsets
+    startup_trace("imu_cal.begin");
     ins.init(scheduler.get_loop_rate_hz());
+    startup_trace("imu_cal.done");
 
     // reset ahrs including gyro bias
     ahrs.reset();
+    startup_trace("ahrs.reset.done");
 }
 
 // calibrate gyros - returns true if successfully calibrated
