@@ -1,4 +1,4 @@
-name: Build FlashHobbyF405 ArduPilot
+name: Build FlashF405 ArduPilot
 
 on:
   workflow_dispatch:
@@ -6,8 +6,9 @@ on:
     branches:
       - flashhobby-f405
     paths:
-      - 'libraries/AP_HAL_ChibiOS/hwdef/FlashHobbyF405/**'
+      - 'libraries/AP_HAL_ChibiOS/hwdef/FlashF405/**'
       - 'Tools/AP_Bootloader/board_types.txt'
+      - 'Tools/ardupilotwaf/boards.py'
       - '.github/workflows/build-flashhobby.yml'
 
 permissions:
@@ -39,24 +40,14 @@ jobs:
             python3-pexpect
           arm-none-eabi-g++ --version
 
-      - name: Ensure FLASHHOBBYF405 exists in board_types.txt
+      - name: Verify board files exist
         run: |
-          python3 - <<'EOF'
-          from pathlib import Path
-          import re
+          test -f libraries/AP_HAL_ChibiOS/hwdef/FlashF405/hwdef.dat
+          test -f libraries/AP_HAL_ChibiOS/hwdef/FlashF405/hwdef-bl.dat
+          grep -q "FlashF405" Tools/AP_Bootloader/board_types.txt
+          echo "Board files OK"
 
-          p = Path("Tools/AP_Bootloader/board_types.txt")
-          text = p.read_text(encoding="utf-8")
-          if not re.search(r'\bFLASHHOBBYF405\b', text):
-              nums = [int(x) for x in re.findall(r'\b(\d+)\b', text)]
-              next_id = (max(nums) + 1) if nums else 1199
-              p.write_text(text.rstrip() + f"\nFLASHHOBBYF405 {next_id}\n", encoding="utf-8")
-              print(f"Added FLASHHOBBYF405 {next_id}")
-          else:
-              print("FLASHHOBBYF405 already present")
-          EOF
-
-      - name: Build bootloader for FlashHobbyF405
+      - name: Build bootloader for FlashF405
         run: |
           mkdir -p Tools/bootloaders
           git submodule update --init --recursive \
@@ -65,13 +56,13 @@ jobs:
             modules/ChibiOS \
             modules/picolibc \
             modules/DroneCAN
-          ./waf configure --board FlashHobbyF405 --bootloader --no-submodule-update
+          ./waf configure --board FlashF405 --bootloader --no-submodule-update
           ./waf bootloader
           BL_BIN=$(find build -type f \( -name "*bootloader*.bin" -o -name "*_bl.bin" \) | head -n 1 || true)
           if [ -n "$BL_BIN" ]; then
-            cp "$BL_BIN" Tools/bootloaders/FlashHobbyF405_bl.bin
+            cp "$BL_BIN" Tools/bootloaders/FlashF405_bl.bin
           fi
-          ls -la Tools/bootloaders/FlashHobbyF405_bl.bin
+          ls -la Tools/bootloaders/FlashF405_bl.bin
 
       - name: Configure board
         run: |
@@ -81,9 +72,8 @@ jobs:
             modules/picolibc \
             modules/DroneCAN
           rm -rf build
-          ./waf configure --board FlashHobbyF405 --no-submodule-update
-          grep -n "Shared_DMA\|HAL_SPI_USE_DMA\|CH_CFG_USE_MUTEXES" build/FlashHobbyF405/hwdef.h || true
-          grep -rn "class Shared_DMA" libraries/AP_HAL_ChibiOS/ || true
+          ./waf configure --board FlashF405 --no-submodule-update
+          grep -n "CH_CFG_USE_MUTEXES" build/FlashF405/hwdef.h || true
 
       - name: Build ArduCopter firmware
         run: |
@@ -92,13 +82,13 @@ jobs:
       - name: Collect build artifacts
         run: |
           mkdir -p artifacts
-          find build/FlashHobbyF405 -type f \( -name "*.apj" -o -name "*.bin" -o -name "*.hex" \) -exec cp {} artifacts/ \;
-          cp Tools/bootloaders/FlashHobbyF405_bl.bin artifacts/ 2>/dev/null || true
+          find build/FlashF405 -type f \( -name "*.apj" -o -name "*.bin" -o -name "*.hex" \) -exec cp {} artifacts/ \;
+          cp Tools/bootloaders/FlashF405_bl.bin artifacts/ 2>/dev/null || true
           ls -la artifacts/
 
       - name: Upload firmware artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: FlashHobbyF405-firmware
+          name: FlashF405-firmware
           path: artifacts/*
           if-no-files-found: error
