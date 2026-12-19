@@ -24,6 +24,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           fetch-depth: 1
+          persist-credentials: false
 
       - name: Install toolchain and Python dependencies
         run: |
@@ -78,7 +79,8 @@ jobs:
             modules/lwip \
             modules/ChibiOS \
             modules/picolibc \
-            modules/DroneCAN
+            modules/DroneCAN \
+            modules/mavlink
           rm -rf build
           ./waf configure --board FlashHobbyF405 --no-submodule-update
           grep -n "CH_CFG_USE_MUTEXES" build/FlashHobbyF405/hwdef.h || true
