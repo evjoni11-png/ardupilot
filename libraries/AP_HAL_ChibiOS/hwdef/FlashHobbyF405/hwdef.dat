@@ -122,7 +122,7 @@ PC12 SPI3_MOSI SPI3
 
 PA15 CS_FLASH CS OUTPUT HIGH
 
-SPIDEV flash SPI3 DEVID3 CS_FLASH MODE0 4*MHZ 32*MHZ
+SPIDEV dataflash SPI3 DEVID3 CS_FLASH MODE0 4*MHZ 32*MHZ
 
 # ============================================================
 # SENSORS
