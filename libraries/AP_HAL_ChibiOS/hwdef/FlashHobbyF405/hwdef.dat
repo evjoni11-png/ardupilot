@@ -1,90 +1,179 @@
-# hwdef for FlashHobbyF405 (STM32F405, ICM-42688-P)
 
+# ============================================================
+# FlashHobbyF405
+# MCU: STM32F405xx
+# IMU: ICM-42688-P
+# BARO: DPS310
+# OSD: MAX7456 compatible
+# ============================================================
+
+# MCU configuration
 MCU STM32F4xx STM32F405xx
+
 FLASH_SIZE_KB 1024
-FLASH_BOOTLOADER_LOAD_KB 64
-FLASH_RESERVE_START_KB 0
+FLASH_RESERVE_START_KB 64
+
 OSCILLATOR_HZ 8000000
-undef PA13 PA14
-env ROM_SIZE 1024
-env CORTEX_STACK 0x1000
+STM32_ST_USE_TIMER 5
+
 APJ_BOARD_ID FlashHobbyF405
 
-STM32_ST_USE_TIMER 5
+env ROM_SIZE 1024
+env CORTEX_STACK 0x1000
+
+# ============================================================
+# CHIBIOS CONFIGURATION
+# ============================================================
 
 define CH_CFG_USE_MUTEXES TRUE
 define AP_HAL_SHARED_DMA_ENABLED 1
 define HAL_SPI_USE_DMA 1
 define INS_MAX_INSTANCES 1
 
-# USB OTG — визначено ДО SERIAL_ORDER
+# ============================================================
+# SERIAL CONFIGURATION
+# ============================================================
+
+SERIAL_ORDER OTG1 USART1 USART2 USART3 UART4 UART5 USART6
+
+define HAL_USE_SERIAL TRUE
+
+define STM32_SERIAL_USE_USART1 TRUE
+define STM32_SERIAL_USE_USART2 TRUE
+define STM32_SERIAL_USE_USART3 TRUE
+define STM32_SERIAL_USE_UART4 TRUE
+define STM32_SERIAL_USE_UART5 TRUE
+define STM32_SERIAL_USE_USART6 TRUE
+
+# USB OTG FS
 PA11 OTG_FS_DM OTG1
 PA12 OTG_FS_DP OTG1
 
-# SERIAL_ORDER — має бути ДО визначень пінів UART
-SERIAL_ORDER OTG1 USART1 USART2 USART3 UART4 UART5 USART6
-
-# UARTs — формат: PIN PERIPH_FUNC PERIPH_NAME
+# USART1
 PA10 USART1_RX USART1
 PA9  USART1_TX USART1
-PA3  USART2_RX USART2
-PA2  USART2_TX USART2
+
+# USART2
+PA3 USART2_RX USART2
+PA2 USART2_TX USART2
+
+# USART3
 PB11 USART3_RX USART3
 PB10 USART3_TX USART3
-PA1  UART4_RX  UART4
-PA0  UART4_TX  UART4
-PD2  UART5_RX  UART5
-PC7  USART6_RX USART6
-PC6  USART6_TX USART6
 
-# I2C1
-PB8  I2C1_SCL   I2C1
-PB9  I2C1_SDA   I2C1
+# UART4
+PA1 UART4_RX UART4
+PA0 UART4_TX UART4
+
+# UART5 (RX only)
+PD2 UART5_RX UART5
+
+# USART6
+PC7 USART6_RX USART6
+PC6 USART6_TX USART6
+
+# ============================================================
+# I2C1 - DPS310
+# ============================================================
+
 I2C_ORDER I2C1
 
-# SPI1: Gyro
-PA5  SPI1_SCK   SPI1
-PA6  SPI1_MISO  SPI1
-PA7  SPI1_MOSI  SPI1
-PA4  CS_GYRO    CS      OUTPUT HIGH
+PB8 I2C1_SCL I2C1
+PB9 I2C1_SDA I2C1
 
-# SPI2: OSD
-PB13 SPI2_SCK   SPI2
-PB14 SPI2_MISO  SPI2
-PB15 SPI2_MOSI  SPI2
-PB12 CS_OSD     CS      OUTPUT HIGH
+# ============================================================
+# SPI1 - ICM-42688-P
+# ============================================================
 
-# SPI3: DataFlash
-PC10 SPI3_SCK   SPI3
-PC11 SPI3_MISO  SPI3
-PC12 SPI3_MOSI  SPI3
-PA15 CS_FLASH   CS      OUTPUT HIGH
+PA5 SPI1_SCK SPI1
+PA6 SPI1_MISO SPI1
+PA7 SPI1_MOSI SPI1
 
-SPIDEV gyro1  SPI1 DEVID1 CS_GYRO  MODE3 1*MHZ 24*MHZ
-SPIDEV osd    SPI2 DEVID2 CS_OSD   MODE0 10*MHZ 10*MHZ
-SPIDEV flash  SPI3 DEVID3 CS_FLASH MODE0 4*MHZ 32*MHZ
+PA4 CS_GYRO CS OUTPUT HIGH
+
+SPIDEV gyro1 SPI1 DEVID1 CS_GYRO MODE3 1*MHZ 24*MHZ
+
+# ============================================================
+# SPI2 - OSD
+# ============================================================
+
+PB13 SPI2_SCK SPI2
+PB14 SPI2_MISO SPI2
+PB15 SPI2_MOSI SPI2
+
+PB12 CS_OSD CS OUTPUT HIGH
+
+SPIDEV osd SPI2 DEVID2 CS_OSD MODE0 10*MHZ 10*MHZ
+
+# ============================================================
+# SPI3 - DATAFLASH
+# ============================================================
+
+PC10 SPI3_SCK SPI3
+PC11 SPI3_MISO SPI3
+PC12 SPI3_MOSI SPI3
+
+PA15 CS_FLASH CS OUTPUT HIGH
+
+SPIDEV flash SPI3 DEVID3 CS_FLASH MODE0 4*MHZ 32*MHZ
+
+# ============================================================
+# SENSORS
+# ============================================================
 
 IMU Invensensev3 SPI:gyro1 ROTATION_NONE
+
 BARO DPS310 I2C:0:0x77
+
+# ============================================================
+# LOGGING AND OSD
+# ============================================================
 
 define HAL_LOGGING_DATAFLASH_ENABLED 1
 define OSD_ENABLED 1
 
-PC2  BATT_VOLTAGE_SENS ADC1 SCALE(1)
-PC1  BATT_CURR_SENS    ADC1 SCALE(1)
+# ============================================================
+# ADC - BATTERY MONITOR
+# ============================================================
 
-PB0  TIM3_CH3   TIM3  PWM(1)  GPIO(90)
-PB1  TIM3_CH4   TIM3  PWM(2)  GPIO(91)
-PB5  TIM3_CH2   TIM3  PWM(3)  GPIO(92)
-PB4  TIM3_CH1   TIM3  PWM(4)  GPIO(93)
-PB6  TIM4_CH1   TIM4  PWM(5)  GPIO(94)
-PB7  TIM4_CH2   TIM4  PWM(6)  GPIO(95)
-PC8  TIM8_CH3   TIM8  PWM(7)  GPIO(96)
-PC9  TIM8_CH4   TIM8  PWM(8)  GPIO(97)
+PC2 BATT_VOLTAGE_SENS ADC1 SCALE(1)
+PC1 BATT_CURR_SENS ADC1 SCALE(1)
 
-PC14 LED        OUTPUT LOW
-PB2  BUZZER     OUTPUT LOW
-PC13 PINIO1     OUTPUT LOW
-PC5  VBUS       INPUT
+# ============================================================
+# PWM OUTPUTS 1-8
+# ============================================================
+
+PB0 TIM3_CH3 TIM3 PWM(1) GPIO(90)
+PB1 TIM3_CH4 TIM3 PWM(2) GPIO(91)
+PB5 TIM3_CH2 TIM3 PWM(3) GPIO(92)
+PB4 TIM3_CH1 TIM3 PWM(4) GPIO(93)
+
+PB6 TIM4_CH1 TIM4 PWM(5) GPIO(94)
+PB7 TIM4_CH2 TIM4 PWM(6) GPIO(95)
+
+PC8 TIM8_CH3 TIM8 PWM(7) GPIO(96)
+PC9 TIM8_CH4 TIM8 PWM(8) GPIO(97)
+
+# ============================================================
+# LED / BUZZER / PINIO
+# ============================================================
+
+PC14 LED OUTPUT LOW
+
+PB2 BUZZER OUTPUT LOW GPIO(80)
+
+define HAL_BUZZER_PIN 80
+
+PC13 PINIO1 OUTPUT LOW
+
+# ============================================================
+# USB VBUS
+# ============================================================
+
+PC5 VBUS INPUT
+
+# ============================================================
+# DMA PRIORITY
+# ============================================================
 
 DMA_PRIORITY TIM3* TIM4* TIM8* SPI1* SPI2* SPI3*
