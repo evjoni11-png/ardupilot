@@ -1144,6 +1144,14 @@ class esp32(Board):
     # the hwdef is read in configure_env(), after the toolchain is chosen,
     # so unlike Linux and SITL the toolchain comes from this attribute
     toolchain = 'xtensa-esp32-elf'
+	
+	class FlashHobbyF405(Board):
+    def __init__(self, env):
+        super(FlashHobbyF405, self).__init__(env)
+        self.name = 'FlashHobbyF405'
+        self.hwdef = 'FlashHobbyF405'
+        self.apj_board_id = 1199
+        self.with_can = False
 
     def configure_env(self, cfg, env):
         env.BOARD_CLASS = "ESP32"
@@ -1757,5 +1765,3 @@ class WASMBoard(SITLBoard):
             '-sEXPORTED_RUNTIME_METHODS=["cwrap","HEAPU8","FS"]',
             '-sALLOW_MEMORY_GROWTH=1',
         ]
-
-
