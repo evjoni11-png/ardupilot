@@ -310,17 +310,30 @@ AP_Vehicle& vehicle = *AP_Vehicle::get_singleton();
 extern AP_Vehicle& vehicle;
 #endif
 
+// Keep the most recent early-startup stage available to the delay callback.
+// Repeat it every five seconds so it remains visible after a USB/GCS reconnect.
+static const char *startup_precheck_stage = "setup.enter";
+
+static void startup_precheck_set(const char *stage)
+{
+    startup_precheck_stage = stage;
+}
+
 /*
   setup is called when the sketch starts
  */
 void AP_Vehicle::setup()
 {
+    startup_precheck_set("params.defaults");
     // load the default values of variables listed in var_info[]
     AP_Param::setup_sketch_defaults();
+    startup_precheck_set("params.defaults.done");
 
 #if AP_SERIALMANAGER_ENABLED
+    startup_precheck_set("serial.console.init");
     // initialise serial port
     serial_manager.init_console();
+    startup_precheck_set("serial.console.done");
 #endif
 
     DEV_PRINTF("\n\nInit %s"
@@ -334,8 +347,11 @@ void AP_Vehicle::setup()
 
     // validate the static parameter table, then load persistent
     // values from storage:
+    startup_precheck_set("params.check_var_info");
     AP_Param::check_var_info();
+    startup_precheck_set("params.load");
     load_parameters();
+    startup_precheck_set("params.load.done");
 
 #if HAL_MOUNT_ENABLED
     if (AP::mount() != nullptr) {
@@ -358,7 +374,9 @@ void AP_Vehicle::setup()
     uint8_t task_count;
     uint32_t log_bit;
     get_scheduler_tasks(tasks, task_count, log_bit);
+    startup_precheck_set("scheduler.init");
     AP::scheduler().init(tasks, task_count, log_bit);
+    startup_precheck_set("scheduler.init.done");
 
     // time per loop - this gets updated in the main loop() based on
     // actual loop rate
@@ -368,14 +386,18 @@ void AP_Vehicle::setup()
     // this is here for Plane; its failsafe_check method requires the
     // RC channels to be set as early as possible for maximum
     // survivability.
+    startup_precheck_set("control_channels");
     set_control_channels();
+    startup_precheck_set("control_channels.done");
 
 #if HAL_GCS_ENABLED
     // initialise serial manager as early as sensible to get
     // diagnostic output during boot process.  We have to initialise
     // the GCS singleton first as it sets the global mavlink system ID
     // which may get used very early on.
+    startup_precheck_set("gcs.init");
     gcs().init();
+    startup_precheck_set("gcs.init.done");
 #endif
 
 #if AP_SERIALMANAGER_ENABLED
@@ -385,10 +407,14 @@ void AP_Vehicle::setup()
     }
 #endif
     // initialise serial ports
+    startup_precheck_set("serial_manager.init");
     serial_manager.init();
+    startup_precheck_set("serial_manager.init.done");
 #endif
 #if HAL_GCS_ENABLED
+    startup_precheck_set("gcs.setup_console");
     gcs().setup_console();
+    startup_precheck_set("gcs.setup_console.done");
 #endif
 
 #if AP_SCRIPTING_LUA_ENABLED
@@ -407,12 +433,17 @@ void AP_Vehicle::setup()
     // Register scheduler_delay_cb, which will run anytime you have
     // more than 5ms remaining in your call to hal.scheduler->delay
     hal.scheduler->register_delay_callback(scheduler_delay_callback, 5);
+    startup_precheck_set("delay_callback.registered");
 #endif
 
+    startup_precheck_set("board_config.init");
     BoardConfig.init();
+    startup_precheck_set("board_config.done");
 
 #if HAL_CANMANAGER_ENABLED
+    startup_precheck_set("can_manager.init");
     can_mgr.init();
+    startup_precheck_set("can_manager.done");
 #endif
 
 #if HAL_GCS_ENABLED
@@ -420,47 +451,67 @@ void AP_Vehicle::setup()
     // anything which registers serial ports (networking, scripting,
     // DroneCAN serial) and should come before anything which might
     // raise a config error
+    startup_precheck_set("gcs.setup_uarts");
     gcs().setup_uarts();
+    startup_precheck_set("gcs.setup_uarts.done");
 #endif
 
 #if AP_EXTERNAL_AHRS_ENABLED
     // call externalAHRS init before init_ardupilot to allow for external sensors
+    startup_precheck_set("external_ahrs.init");
     externalAHRS.init();
+    startup_precheck_set("external_ahrs.done");
 #endif
 
 #if HAL_GENERATOR_ENABLED
+    startup_precheck_set("generator.init");
     generator.init();
+    startup_precheck_set("generator.done");
 #endif
 
 #if AP_STATS_ENABLED
     // initialise stats module
+    startup_precheck_set("stats.init");
     stats.init();
+    startup_precheck_set("stats.done");
 #endif
 
 #if HAL_MSP_ENABLED
     // call MSP init before init_ardupilot to allow for MSP sensors
+    startup_precheck_set("msp.init");
     msp.init();
+    startup_precheck_set("msp.done");
 #endif
 
 #if HAL_LOGGING_ENABLED
+    startup_precheck_set("logger.init");
     logger.init(get_log_bitmask(), get_log_structures(), get_num_log_structures());
+    startup_precheck_set("logger.done");
 #endif
 
     // init cargo gripper
 #if AP_GRIPPER_ENABLED
+    startup_precheck_set("gripper.init");
     AP::gripper().init();
+    startup_precheck_set("gripper.done");
 #endif
 
     // init beacons used for non-gps position estimation
 #if AP_BEACON_ENABLED
+    startup_precheck_set("beacon.init");
     beacon.init();
+    startup_precheck_set("beacon.done");
 #endif  // AP_BEACON_ENABLED
 
     // init_ardupilot is where the vehicle does most of its initialisation.
+    startup_precheck_set("sub.init_ardupilot");
     init_ardupilot();
+    startup_precheck_set("sub.init_ardupilot.done");
 
 #if AP_SCRIPTING_LUA_ENABLED
+    startup_precheck_set("scripting.init");
     scripting.init();
+    startup_precheck_set("scripting.done");
 #endif // AP_SCRIPTING_LUA_ENABLED
 
 #if AP_AIRSPEED_ENABLED
@@ -780,6 +831,7 @@ void AP_Vehicle::scheduler_delay_callback()
     }
     if (tnow - last_5s > 5000) {
         last_5s = tnow;
+        GCS_SEND_TEXT(MAV_SEVERITY_INFO, "PRECHK: %s", startup_precheck_stage);
         if (AP_BoardConfig::in_config_error()) {
             GCS_SEND_TEXT(MAV_SEVERITY_CRITICAL, "Config Error: fix problem then reboot");
         } else {
