@@ -1,5 +1,5 @@
 # hwdef-bl.dat for FlashHobbyF405
-# Bootloader only - no SPI, I2C, CAN or other peripherals
+# Bootloader only - USB CDC, no hardware UART or other peripherals
 
 MCU STM32F4xx STM32F405xx
 FLASH_SIZE_KB 1024
@@ -9,9 +9,12 @@ OSCILLATOR_HZ 8000000
 
 APJ_BOARD_ID FlashHobbyF405
 
-# USB OTG
+# USB OTG FS
 PA11 OTG_FS_DM OTG1
 PA12 OTG_FS_DP OTG1
+
+# USB CDC only; no hardware USART/UART assigned
+SERIAL_ORDER OTG1
 
 # LED
 PC14 LED OUTPUT LOW
